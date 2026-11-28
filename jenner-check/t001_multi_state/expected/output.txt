@@ -1,0 +1,10 @@
+                                                   The Jenner System             13:43 Saturday, November 28, 2026     1
+
+                                                   The FREQ Procedure
+
+                                                                Cumulative    Cumulative
+                            cohort    Frequency    Percent     Frequency      Percent
+                            ---------------------------------------------------------------
+                            1                 5     50.00            5        50.00
+                            2                 3     30.00            8        80.00
+                            3                 2     20.00           10       100.00
