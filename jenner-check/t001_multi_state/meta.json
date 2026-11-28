@@ -1,0 +1,7 @@
+{
+  "bundle": "t001_multi_state",
+  "source_file": "CODE/[SAS]02_muti_state_df.sas",
+  "source_blob_sha": "4ded41c323683c9f968d6e43f1a06db0e0f1dc63",
+  "source_commit": "e776c103340eed552ca2c54adc8487a56ba6db04",
+  "notes": "Multi-state event table build; script.sas is the original file byte-for-byte. autoexec.sas supplies small stand-in aa.mgus_outcci_death / aa.smm_outcci_death tables (the real ones are HIRA claims data) and points libname aa at the working directory."
+}

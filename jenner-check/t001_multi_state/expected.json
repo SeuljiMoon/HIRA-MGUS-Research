@@ -1,0 +1,21 @@
+{
+  "_captured_at": "2026-11-28T13:43:34.308753Z",
+  "_captured_run_id": "r_0fddbc75c5974055abaf44b335af0edb",
+  "status": "ok",
+  "exit_code": 1,
+  "log_contains": [
+    "NOTE: The data set AA.MULTI_STATE_MODEL has 23 observations and 4 variables.",
+    "NOTE: Table WORK.MULTI_MODEL_MAX created.",
+    "NOTE: The data set WORK.A has 23 observations and 7 variables."
+  ],
+  "log_does_not_contain": [
+    "ERROR:",
+    "[JENNER-ERROR"
+  ],
+  "diagnostics": {
+    "parse_warnings": [],
+    "runtime_warnings": [
+      "Variable jid already exists on file WORK.CHECK_DF."
+    ]
+  }
+}

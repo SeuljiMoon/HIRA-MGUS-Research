@@ -1,0 +1,277 @@
+1          options obs=100; /* cap input rows for the captured run */
+NOTE: Option OBS changed to 100.
+2
+3          /* stand-in for the study's claims-derived datasets (5 MGUS-only, 3 SMM-only, 2 MGUS->SMM patients) */
+4          libname aa ".";
+NOTE: Library AA assigned path=..
+5
+6          data aa.mgus_outcci_death;
+7            input jid mgus_index_date :yymmdd10. c90_medi_date :yymmdd10. first_c90_date :yymmdd10.
+8                  total_mm_outcome mm_outcome death_yn death_date :yymmdd10.;
+9            format mgus_index_date c90_medi_date first_c90_date death_date yymmdd10.;
+10           datalines;
+18         ;
+19         run;
+NOTE: DATA AA.MGUS_OUTCCI_DEATH
+
+NOTE: Processing inline DATALINES (7 lines)
+
+NOTE: The data set AA.MGUS_OUTCCI_DEATH has 7 observations and 8 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+20
+21         data aa.smm_outcci_death;
+22           input jid smm_index_date :yymmdd10. c90_medi_date :yymmdd10. first_c90_date :yymmdd10.
+23                 total_mm_outcome mm_outcome death_yn death_date :yymmdd10.;
+24           format smm_index_date c90_medi_date first_c90_date death_date yymmdd10.;
+25           datalines;
+31         ;
+32         run;
+NOTE: DATA AA.SMM_OUTCCI_DEATH
+
+NOTE: Processing inline DATALINES (5 lines)
+
+NOTE: The data set AA.SMM_OUTCCI_DEATH has 5 observations and 8 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+33
+34         /***********************Multi state model ********************/
+35
+36         data mgus_final; set aa.mgus_outcci_death;
+37         mgus=1;
+38         run;
+NOTE: DATA WORK.MGUS_FINAL
+
+
+NOTE: There were 7 observations read from the data set AA.MGUS_OUTCCI_DEATH.
+NOTE: The data set WORK.MGUS_FINAL has 7 observations and 9 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+39         proc sort data=mgus_final; by jid; run;
+NOTE: PROC SORT data=WORK.MGUS_FINAL
+
+NOTE: There were 7 observations read from the data set WORK.MGUS_FINAL.
+NOTE: The data set WORK.MGUS_FINAL has 7 observations and 9 variables.
+NOTE: PROC SORT statement used.
+40
+41         data smm_final; set aa.smm_outcci_death;
+42         smm=1;
+43         run;
+NOTE: DATA WORK.SMM_FINAL
+
+
+NOTE: There were 5 observations read from the data set AA.SMM_OUTCCI_DEATH.
+NOTE: The data set WORK.SMM_FINAL has 5 observations and 9 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+44         proc sort data=smm_final; by jid; run;
+NOTE: PROC SORT data=WORK.SMM_FINAL
+
+NOTE: There were 5 observations read from the data set WORK.SMM_FINAL.
+NOTE: The data set WORK.SMM_FINAL has 5 observations and 9 variables.
+NOTE: PROC SORT statement used.
+45
+46         data mgus_smm_final;
+47         merge mgus_final smm_final;
+48         by jid;
+49         run;
+NOTE: DATA WORK.MGUS_SMM_FINAL
+
+
+NOTE: There were 7 observations read from the data set WORK.MGUS_FINAL.
+NOTE: There were 5 observations read from the data set WORK.SMM_FINAL.
+NOTE: The data set WORK.MGUS_SMM_FINAL has 10 observations and 11 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+50
+51         data a; set mgus_smm_final;
+52         format first_c90_date yymmdd8.;
+53         keep jid first_c90_date c90_medi_date total_mm_outcome mm_outcome mgus mgus_index_date smm smm_index_date death_yn death_date; run;
+NOTE: DATA WORK.A
+
+
+NOTE: There were 10 observations read from the data set WORK.MGUS_SMM_FINAL.
+NOTE: The data set WORK.A has 10 observations and 11 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+54
+55         /*cohort definition*/
+56         data multi_state; set mgus_smm_final;
+57         format first_c90_date yymmdd8.;
+58         if mgus=1 and smm=. then cohort=1;
+59         else if smm=1 and mgus=. then cohort=2;
+60         else if mgus=1 and smm=1 and mgus_index_date < smm_index_date then cohort=3 ;
+61
+62         run;
+NOTE: DATA WORK.MULTI_STATE
+
+
+NOTE: There were 10 observations read from the data set WORK.MGUS_SMM_FINAL.
+NOTE: The data set WORK.MULTI_STATE has 10 observations and 12 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+63
+64         proc freq data=multi_state; table cohort; run;
+NOTE: PROC FREQ
+NOTE: PROC FREQ statement used.
+65         /*1 = 5,869
+66         	2= 6,808  (1&2, Áï mgus¿¡¼­ smm => 206¸í)*/
+67
+68
+69         /*outcome definition*/
+70         data multi_state2; set a;
+71         format event_date yymmdd8.;
+72         format event_type $8.;
+73         outcome = 0;  /*mm ¹ß»ý or death ¹ß»ý È®ÀÎ*/
+74
+75         if mgus_index_date ne . then do ;
+76         	event_date = mgus_index_date;
+77         	event_type ='mgus';
+78         	output;
+79         end;
+80
+81         if smm_index_date ne . then do ;
+82         	event_date = smm_index_date;
+83         	event_type = 'smm' ;
+84         	output;
+85         end;
+86
+87         if c90_medi_date ne . then do ;
+88         	event_date = c90_medi_date;
+89         	event_type = 'mm' ;
+90         	outcome = 1;
+91         	output;
+92         end;
+93
+94         if death_date ne . then do;
+95         	event_date = death_date;
+96         	event_type = 'death';
+97         	outcome = 2;
+98         	output;
+99         end;
+100
+101        if outcome = 0 then do ;
+102        	event_date = mdy(11,30,2022) ;
+103        	event_type = 'censor' ;
+104        	output;
+105        end;
+106        run;
+NOTE: DATA WORK.MULTI_STATE2
+
+
+NOTE: There were 10 observations read from the data set WORK.A.
+NOTE: The data set WORK.MULTI_STATE2 has 23 observations and 14 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+107
+108        data aa.multi_state_model; set multi_state2;
+109        by jid;
+110
+111        retain first_event_date;
+112        if first.jid then first_event_date = event_date;
+113
+114        if event_type = 'mgus' then state=1;
+115        else if event_type='smm' then state=2;
+116        else if event_type='mm' then state=3;
+117        else if event_type='death' then state=4;
+118        else if event_type='censor' then state=5;
+119
+120        if event_date ne . then time = (event_date - first_event_date);
+121        else time = . ;
+122
+123        keep jid event_type state time;
+124        run;
+NOTE: DATA AA.MULTI_STATE_MODEL
+
+
+NOTE: There were 23 observations read from the data set WORK.MULTI_STATE2.
+NOTE: The data set AA.MULTI_STATE_MODEL has 23 observations and 4 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+125
+126        /* End state point : Death */
+127        proc sql;
+128        create table multi_model_max as
+129        select *, max(state) as max_state
+130        from aa.multi_state_model
+131        group by jid;
+132        quit;
+NOTE: PROC SQL 
+
+NOTE: Table WORK.MULTI_MODEL_MAX created.
+NOTE: The query requires remerging summary statistics back with the original data.
+NOTE: PROC SQL statement used.
+133
+134        data aa.multi_state_model3; set multi_model_max;
+135        status = state;
+136        if state=0 then status=max_state;
+137        run;
+NOTE: DATA AA.MULTI_STATE_MODEL3
+
+
+NOTE: There were 23 observations read from the data set WORK.MULTI_MODEL_MAX.
+NOTE: The data set AA.MULTI_STATE_MODEL3 has 23 observations and 6 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+138
+139        proc sort data=aa.multi_state_model3; by jid time; run;
+NOTE: PROC SORT data=AA.MULTI_STATE_MODEL3
+
+NOTE: There were 23 observations read from the data set AA.MULTI_STATE_MODEL3.
+NOTE: The data set AA.MULTI_STATE_MODEL3 has 23 observations and 6 variables.
+NOTE: PROC SORT statement used.
+140
+141        /*Check time from death to else state */
+142        data a; set aa.multi_state_model3;
+143        lag_time=lag(time);
+144        by jid;
+145        retain lag_time;
+146        if first.jid then lag_time=lag(time);
+147        run;
+NOTE: DATA WORK.A
+
+
+NOTE: There were 23 observations read from the data set AA.MULTI_STATE_MODEL3.
+NOTE: The data set WORK.A has 23 observations and 7 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+148
+149        data b; set a;
+150        where time < lag_time ; run;
+NOTE: DATA WORK.B
+
+
+NOTE: There were 0 observations read from the data set WORK.A.
+      WHERE time<lag_time;
+NOTE: The data set WORK.B has 0 observations and 7 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+151
+152        proc sql;
+153        create table check_df as
+154        select a.jid, b.*
+155        from a as a
+156        left join multi_state2 as b on a.jid=b.jid;
+157        quit;
+NOTE: PROC SQL 
+
+WARNING: Variable jid already exists on file WORK.CHECK_DF.
+NOTE: Table WORK.CHECK_DF created.
+NOTE: PROC SQL statement used.
+158
+159
+160
+161
+162
